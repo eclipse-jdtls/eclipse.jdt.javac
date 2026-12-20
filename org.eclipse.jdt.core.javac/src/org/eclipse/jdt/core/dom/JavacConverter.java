@@ -13,10 +13,12 @@ package org.eclipse.jdt.core.dom;
 import static com.sun.tools.javac.code.Flags.VARARGS;
 
 import java.io.IOException;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -1809,31 +1811,22 @@ class JavacConverter {
 	}
 
 	private List<JCExpression> consecutiveInfixExpressionsWithEqualOps(JCBinary binary, Tag opcode) {
-		return consecutiveInfixExpressionsWithEqualOps(binary, opcode, new ArrayList<JCExpression>());
-	}
-	private List<JCExpression> consecutiveInfixExpressionsWithEqualOps(
-			JCBinary binary, Tag opcode, List<JCExpression> consecutive) {
-
-		if( opcode.equals(binary.getTag())) {
-			if( consecutive != null ) {
-				JCExpression left = binary.getLeftOperand();
-				if( left instanceof JCBinary jcb) {
-					consecutive = consecutiveInfixExpressionsWithEqualOps(jcb, opcode, consecutive);
-				} else {
-					consecutive.add(left);
+		List<JCExpression> consecutive = new ArrayList<>();
+		Deque<JCExpression> pending = new ArrayDeque<>();
+		pending.push(binary);
+		while (!pending.isEmpty()) {
+			JCExpression expression = pending.pop();
+			if (expression instanceof JCBinary jcb) {
+				if (!opcode.equals(jcb.getTag())) {
+					return null;
 				}
+				pending.push(jcb.getRightOperand());
+				pending.push(jcb.getLeftOperand());
+			} else {
+				consecutive.add(expression);
 			}
-			if( consecutive != null ) {
-				JCExpression right = binary.getRightOperand();
-				if( right instanceof JCBinary jcb) {
-					consecutive = consecutiveInfixExpressionsWithEqualOps(jcb, opcode, consecutive);
-				} else {
-					consecutive.add(right);
-				}
-			}
-			return consecutive;
 		}
-		return null;
+		return consecutive;
 	}
 
 	private Expression handleInfixExpression(JCBinary binary, JCExpression javac) {

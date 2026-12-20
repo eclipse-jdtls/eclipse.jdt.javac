@@ -12,6 +12,7 @@ package org.eclipse.jdt.core.tests.javac;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import java.io.File;
@@ -95,6 +96,19 @@ public class RegressionTests {
 				new HashSet<>(Arrays.asList(new File(project.getLocation().toFile(), "bin").list())));
 		assertArrayEquals(new String[] { "Packaged.class" },
 				new File(project.getLocation().toFile(), "bin/pack").list());
+	}
+
+	@Test
+	public void testLongConsecutiveInfixExpression() {
+		StringBuilder source = new StringBuilder("public class X { String s = \"a\"");
+		for (int i = 0; i < 5000; i++) {
+			source.append(" + \"a\"");
+		}
+		source.append("; }");
+		ASTParser parser = ASTParser.newParser(AST.getJLSLatest());
+		parser.setSource(source.toString().toCharArray());
+		parser.setKind(ASTParser.K_COMPILATION_UNIT);
+		assertNotNull(parser.createAST(null));
 	}
 
 	@Test
